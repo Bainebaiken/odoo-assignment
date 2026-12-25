@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_purchase_rfq_bid_user,Purchase User RFQ Bids,purchase.rfq.bid,purchase.group_purchase_user,crud,
+access_purchase_rfq_bid_line_user,Purchase User RFQ Bid Lines,purchase.rfq.bid.line,purchase.group_purchase_user,crud,
+purchase_rfq_bid_comp_rule,RFQ Bid multi-company,purchase.rfq.bid,,crud,"[('company_id', 'in', company_ids)]"
+purchase_rfq_bid_line_comp_rule,RFQ Bid Line multi-company,purchase.rfq.bid.line,,crud,"[('company_id', 'in', company_ids)]"

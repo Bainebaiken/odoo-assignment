@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_rfq_bid_view_form" model="ir.ui.view">
+        <field name="name">purchase.rfq.bid.form</field>
+        <field name="model">purchase.rfq.bid</field>
+        <field name="arch" type="xml">
+            <form string="Vendor Bid">
+                <header>
+                    <button name="action_submit" type="object" string="Mark as Received"
+                            class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_select_winner" type="object" string="Select as Winner"
+                            class="oe_highlight" invisible="state != 'submitted' or rfq_state not in ('draft', 'sent')"
+                            confirm="This vendor will be awarded the Purchase Order and all other open bids will be rejected. Continue?"/>
+                    <button name="action_reject" type="object" string="Reject"
+                            invisible="state not in ('draft', 'submitted')"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            invisible="state not in ('submitted', 'rejected', 'cancel') or rfq_state not in ('draft', 'sent')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state not in ('draft', 'submitted')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,selected"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Winner" bg_color="text-bg-success" invisible="state != 'selected'"/>
+                    <widget name="web_ribbon" title="Rejected" bg_color="text-bg-danger" invisible="state != 'rejected'"/>
+                    <div class="oe_title">
+                        <span class="o_form_label">Vendor Bid</span>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="rfq_id" readonly="state != 'draft' or context.get('default_rfq_id')"
+                                   options="{'no_create': True}"/>
+                            <field name="allowed_vendor_ids" invisible="1"/>
+                            <field name="rfq_state" invisible="1"/>
+                            <field name="partner_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="vendor_reference" readonly="state not in ('draft', 'submitted')"/>
+                        </group>
+                        <group>
+                            <field name="date_received" readonly="1" invisible="not date_received"/>
+                            <field name="validity_date" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="lead_time" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="user_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="currency_id" groups="base.group_multi_currency" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="currency_id" invisible="1"/>
+                    <notebook>
+                        <page string="Offered Prices" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="rfq_line_id" column_invisible="1"/>
+                                    <field name="product_id"/>
+                                    <field name="name" optional="hide"/>
+                                    <field name="product_qty"/>
+                                    <field name="uom_id" groups="uom.group_uom"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_total"/>
+                            </group>
+                        </page>
+                        <page string="Terms &amp; Conditions" name="terms">
+                            <field name="note" placeholder="Payment terms, warranty, conditions quoted by the vendor..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="purchase_rfq_bid_view_list" model="ir.ui.view">
+        <field name="name">purchase.rfq.bid.list</field>
+        <field name="model">purchase.rfq.bid</field>
+        <field name="arch" type="xml">
+            <list string="Vendor Bids" decoration-success="state == 'selected'"
+                  decoration-muted="state in ('rejected', 'cancel')" sample="1">
+                <field name="name"/>
+                <field name="rfq_id"/>
+                <field name="partner_id"/>
+                <field name="vendor_reference" optional="hide"/>
+                <field name="date_received" optional="show"/>
+                <field name="validity_date" optional="hide"/>
+                <field name="lead_time" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="is_best_offer" widget="boolean_toggle" readonly="1" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'" decoration-warning="state == 'submitted'"
+                       decoration-success="state == 'selected'" decoration-danger="state == 'rejected'"/>
+                <button name="action_select_winner" type="object" string="Select as Winner" icon="trophy"
+                        invisible="state != 'submitted' or rfq_state not in ('draft', 'sent')"
+                        confirm="This vendor will be awarded the Purchase Order and all other open bids will be rejected. Continue?"/>
+                <field name="rfq_state" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="purchase_rfq_bid_view_search" model="ir.ui.view">
+        <field name="name">purchase.rfq.bid.search</field>
+        <field name="model">purchase.rfq.bid</field>
+        <field name="arch" type="xml">
+            <search string="Vendor Bids">
+                <field name="name"/>
+                <field name="rfq_id"/>
+                <field name="partner_id"/>
+                <filter name="filter_active" string="Open &amp; Awarded" domain="[('state', 'in', ('draft', 'submitted', 'selected'))]"/>
+                <separator/>
+                <filter name="filter_draft" string="Awaiting Bid" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_submitted" string="Received" domain="[('state', '=', 'submitted')]"/>
+                <filter name="filter_selected" string="Winners" domain="[('state', '=', 'selected')]"/>
+                <group>
+                    <filter name="groupby_rfq" string="RFQ" context="{'group_by': 'rfq_id'}"/>
+                    <filter name="groupby_vendor" string="Vendor" context="{'group_by': 'partner_id'}"/>
+                    <filter name="groupby_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_purchase_rfq_bid" model="ir.actions.act_window">
+        <field name="name">Vendor Bids</field>
+        <field name="res_model">purchase.rfq.bid</field>
+        <field name="path">rfq-bids</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="purchase_rfq_bid_view_search"/>
+        <field name="context">{'search_default_filter_active': 1, 'search_default_groupby_rfq': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No vendor bid yet</p>
+            <p>Assign several vendors to an RFQ, then use <b>Prepare Bids</b> on the RFQ to
+               record the prices each vendor quotes. Compare them and select the winner
+               to turn the RFQ into a Purchase Order.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_purchase_rfq_bid"
+              name="Vendor Bids"
+              action="action_purchase_rfq_bid"
+              parent="purchase.menu_procurement_management"
+              sequence="3"/>
+</odoo>

@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_purchase_request_employee,Employee: own Purchase Requests,purchase.request,base.group_user,crud,"[('requested_by', '=', user.id)]"
+access_purchase_request_purchase_user,Procurement: all Purchase Requests,purchase.request,purchase.group_purchase_user,crud,
+access_purchase_request_line_employee,Employee: own Purchase Request Lines,purchase.request.line,base.group_user,crud,"[('request_id.requested_by', '=', user.id)]"
+access_purchase_request_line_purchase_user,Procurement: all Purchase Request Lines,purchase.request.line,purchase.group_purchase_user,crud,
+purchase_request_comp_rule,Purchase Request multi-company,purchase.request,,crud,"[('company_id', 'in', company_ids)]"
+purchase_request_line_comp_rule,Purchase Request Line multi-company,purchase.request.line,,crud,"[('company_id', 'in', company_ids)]"
